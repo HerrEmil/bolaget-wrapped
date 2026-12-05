@@ -8,7 +8,7 @@ import { CATEGORIES, PER_LABEL, emptyBasket, basketStats } from './lib/basket.js
 import { demoYear, DEMO_YEAR, DEMO_BASKET } from './lib/demo.js';
 import { extractFromText, mergeResults } from './lib/parse.js';
 import { readFile, ReadError, READ_ERRORS } from './lib/read.js';
-import { cardBlob } from './lib/share.js';
+import { cardBlob } from './lib/share.js?v=2026';
 import { todayDayNumber, formatDate } from './lib/dates.js';
 import { num, kr, plural } from './lib/format.js';
 import { BANKS } from './lib/banks.js';

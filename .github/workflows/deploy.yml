@@ -19,6 +19,7 @@ jobs:
       - name: Sync to S3
         run: |
           aws s3 sync site/ s3://${{ secrets.S3_BUCKET }}/ \
+            --cache-control "no-cache" \
             --delete \
             --exclude ".DS_Store"
 
