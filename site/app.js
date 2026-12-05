@@ -233,9 +233,6 @@ function topList(list) {
     el('span', { class: 'top-note', text: item.note }))));
 }
 
-const art = () => el('div', { class: 'slide-art', 'aria-hidden': 'true' },
-  el('span', { class: 'blob blob-1' }), el('span', { class: 'blob blob-2' }), el('span', { class: 'blob blob-3' }));
-
 function renderSlide(s, i, count) {
   const body = el('div', { class: 'slide-body' },
     el('h2', { class: 'slide-kicker', text: s.kicker }),
@@ -250,7 +247,7 @@ function renderSlide(s, i, count) {
     s.aside ? el('p', { class: 'slide-aside', text: s.aside }) : null,
     s.footnote ? el('p', { class: 'slide-foot', text: s.footnote }) : null);
   [...body.children].forEach((child, k) => child.style.setProperty('--i', k));
-  return el('section', { class: `slide theme-${s.theme}`, 'aria-roledescription': 'bild', 'aria-label': `${i + 1} av ${count}` }, art(), body);
+  return el('section', { class: `slide theme-${s.theme}`, 'aria-roledescription': 'bild', 'aria-label': `${i + 1} av ${count}` }, body);
 }
 
 const canShareFiles = () => {
@@ -272,10 +269,16 @@ function renderSummary(s, i, count, data) {
     height: 1920,
     alt: `Delningsbild: Bolaget Wrapped ${facts.year}, ${facts.persona}. ${facts.rows.map(([k, v]) => `${k}: ${v}`).join(', ')}.`,
   });
-  story.card.then((blob) => { img.src = story.cardUrl || (story.cardUrl = URL.createObjectURL(blob)); });
+  const card = story.card;
+  const previewReady = card.then((blob) => {
+    if (card !== story.card) return;
+    story.cardUrl = URL.createObjectURL(blob);
+    img.src = story.cardUrl;
+    return story.cardUrl;
+  });
 
   const share = async () => {
-    const file = new File([await story.card], fileName, { type: 'image/png' });
+    const file = new File([await card], fileName, { type: 'image/png' });
     try {
       await navigator.share({ files: [file], title: 'Bolaget Wrapped', text: `Mitt Bolaget Wrapped ${facts.year}` });
     } catch (err) {
@@ -283,8 +286,9 @@ function renderSummary(s, i, count, data) {
     }
   };
   const save = async () => {
-    await story.card;
-    const a = el('a', { href: story.cardUrl, download: fileName });
+    const href = await previewReady;
+    if (!href) return;
+    const a = el('a', { href, download: fileName });
     document.body.append(a);
     a.click();
     a.remove();
@@ -292,7 +296,7 @@ function renderSummary(s, i, count, data) {
   };
   const copy = async () => {
     try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': story.card })]);
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': card })]);
       say('Bilden är kopierad. Klistra in den i Slack!');
     } catch {
       say('Kopieringen gick inte. Spara bilden istället.');

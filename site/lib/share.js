@@ -5,28 +5,12 @@ const W = 1080;
 const H = 1920;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 const C = {
-  bg: '#1f120c',
-  panel: '#2f1d14',
-  fg: '#fff4e6',
-  amber: '#ffb400',
-  rose: '#ff7a9c',
-  indigo: '#4d49d6',
+  bg: '#121214',
+  fg: '#f6f5f2',
+  violet: '#b4adff',
+  lime: '#d3f579',
+  rule: '#514d63',
 };
-
-function circle(ctx, x, y, r, color) {
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function panel(ctx, x, y, w, h, r, color) {
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
-  else ctx.rect(x, y, w, h);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
 
 // Largest font size up to `size` at which `text` fits in `width`.
 function fit(ctx, text, width, size, weight) {
@@ -47,44 +31,58 @@ function text(ctx, value, x, y, { size, weight = 700, color = C.fg, width = W - 
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 }
 
-export function drawCard(canvas, facts, { host = '', demo = false } = {}) {
+export function drawCard(canvas, facts, { host = '', demo = false, artwork } = {}) {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, W, H);
-  // Corners only, clear of the text.
-  circle(ctx, 1010, 120, 250, C.amber);
-  circle(ctx, 0, 0, 120, C.indigo);
-  circle(ctx, 1080, 1920, 220, C.rose);
-
-  text(ctx, 'BOLAGET WRAPPED', 90, 200, { size: 42, weight: 800, color: C.amber, spacing: '6px', width: 640 });
-  if (demo) {
-    panel(ctx, 90, 232, 230, 64, 32, C.rose);
-    text(ctx, 'EXEMPEL', 120, 277, { size: 34, weight: 800, color: '#2e0715', spacing: '3px', width: 180 });
+  if (artwork) {
+    ctx.drawImage(artwork, 0, 0, W, 660);
+    const fade = ctx.createLinearGradient(0, 0, 0, 660);
+    fade.addColorStop(0, 'rgba(18,18,20,0.6)');
+    fade.addColorStop(0.35, 'rgba(18,18,20,0.05)');
+    fade.addColorStop(1, C.bg);
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, W, 660);
   }
-  text(ctx, String(facts.year), 76, 560, { size: 300, weight: 900 });
-  text(ctx, 'Min Bolagsprofil', 90, 670, { size: 40, weight: 700, color: C.amber });
-  text(ctx, facts.persona, 90, 776, { size: 104, weight: 900 });
 
-  const colW = 435;
-  const rowH = 260;
+  ctx.fillStyle = C.fg;
+  ctx.font = 'italic 900 80px "Barlow Condensed", sans-serif';
+  ctx.fillText('BOLAGET WRAPPED', 72, 131);
+  if (demo) {
+    ctx.fillStyle = C.violet;
+    ctx.fillRect(775, 64, 233, 66);
+    text(ctx, 'EXEMPEL', 801, 111, { size: 36, weight: 800, color: C.bg, width: 181 });
+  }
+
+  text(ctx, String(facts.year), 62, 654, { size: 264, weight: 900, spacing: '-12px' });
+  text(ctx, 'Min Bolagsprofil', 72, 787, { size: 43, color: C.violet });
+  text(ctx, facts.persona, 68, 901, { size: 114, weight: 900, color: C.lime, spacing: '-2px' });
+
+  const colW = 450;
   facts.rows.forEach(([label, value], i) => {
-    const x = 90 + (i % 2) * (colW + 30);
-    const y = 850 + Math.floor(i / 2) * (rowH + 30);
-    panel(ctx, x, y, colW, rowH, 36, C.panel);
-    text(ctx, label, x + 36, y + 76, { size: 36, weight: 700, color: C.amber, width: colW - 72 });
-    text(ctx, value, x + 36, y + 190, { size: 80, weight: 900, width: colW - 72 });
+    const x = 72 + (i % 2) * 486;
+    const y = 986 + Math.floor(i / 2) * 244;
+    ctx.fillStyle = C.rule;
+    ctx.fillRect(x, y, colW, 3);
+    text(ctx, label, x, y + 71, { size: 40, weight: 650, color: C.violet, width: colW });
+    text(ctx, value, x - 2, y + 176, { size: 82, weight: 900, width: colW, spacing: '-1px' });
   });
 
-  text(ctx, 'Inofficiellt och på skoj. Inte kopplat till Systembolaget.', 90, 1790, { size: 30, weight: 500, width: 760 });
-  text(ctx, host || 'Bolaget Wrapped', 90, 1846, { size: 38, weight: 800, width: 760 });
+  ctx.fillStyle = C.violet;
+  ctx.fillRect(72, 1735, W - 144, 4);
+  text(ctx, host || 'Bolaget Wrapped', 72, 1812, { size: 45, weight: 850, color: C.violet });
+  text(ctx, 'Inofficiellt och på skoj. Inte kopplat till Systembolaget.', 72, 1867, { size: 31, weight: 500 });
 }
 
-export function cardBlob(facts, options) {
+export async function cardBlob(facts, options) {
+  const artwork = new Image();
+  artwork.src = new URL('../reverb.webp', import.meta.url).href;
+  await Promise.allSettled([artwork.decode(), document.fonts.load('italic 900 80px "Barlow Condensed"')]);
   const canvas = document.createElement('canvas');
-  drawCard(canvas, facts, options);
+  drawCard(canvas, facts, { ...options, artwork: artwork.naturalWidth ? artwork : null });
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('toBlob failed'))), 'image/png');
   });
