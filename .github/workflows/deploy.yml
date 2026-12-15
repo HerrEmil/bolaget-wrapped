@@ -5,7 +5,19 @@ on:
     branches: [main]
 
 jobs:
+  # The deploy waits for the repo's own checks: a red run publishes nothing.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # node --test, no dependencies to install.
+      - run: npm test
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}

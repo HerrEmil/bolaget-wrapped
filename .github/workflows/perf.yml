@@ -9,6 +9,13 @@ on:
       - "**/*.md"
       - "docs/**"
       - ".github/ISSUE_TEMPLATE/**"
+  # This repo pushes straight to main, so pull requests alone would never
+  # run the gate.
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
 
 jobs:
   perf:
