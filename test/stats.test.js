@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { computeWrapped, defaultYear } from '../site/lib/stats.js';
 import { buildSlides, cardFacts } from '../site/lib/slides.js';
 import { demoYear, DEMO_YEAR } from '../site/lib/demo.js';
-import { dayNumber, toISO, payday } from '../site/lib/dates.js';
+import { dayNumber, toISO, payday, recapYear } from '../site/lib/dates.js';
 
 const tx = (m, d, kr, refund = false) => ({ date: dayNumber(2026, m, d), kr, refund, store: 'Systembolaget 1404', time: null });
 
@@ -74,6 +74,13 @@ test('defaultYear prefers a fully covered quiet year over a busy old one', () =>
   const coverage = { from: dayNumber(2022, 4, 7), to: dayNumber(2026, 1, 8) };
   assert.equal(defaultYear(rows, coverage), 2025);
   assert.equal(defaultYear(rows), 2022);
+});
+
+test('a basket filled in after New Year is a recap of the year that ended', () => {
+  assert.equal(recapYear(new Date(2026, 11, 26)), 2026);
+  assert.equal(recapYear(new Date(2027, 0, 1)), 2026);
+  assert.equal(recapYear(new Date(2027, 5, 30)), 2026);
+  assert.equal(recapYear(new Date(2027, 6, 1)), 2027);
 });
 
 test('defaultYear skips a thin new year', () => {

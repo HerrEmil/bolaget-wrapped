@@ -49,6 +49,13 @@ export function todayDayNumber(now = new Date()) {
   return dayNumber(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
+// The year a recap made today is about, when there are no purchases to tell.
+// A year is thin until half of it has passed (stats.js defaultYear skips a thin
+// new year the same way), so a basket filled in during January is last year's.
+export function recapYear(now = new Date()) {
+  return now.getMonth() < 6 ? now.getFullYear() - 1 : now.getFullYear();
+}
+
 // Easter Sunday, anonymous Gregorian algorithm (Meeus/Jones/Butcher).
 export function easterSunday(year) {
   const a = year % 19;

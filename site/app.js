@@ -9,7 +9,7 @@ import { demoYear, DEMO_YEAR, DEMO_BASKET } from './lib/demo.js';
 import { extractFromText, mergeResults } from './lib/parse.js';
 import { readFile, ReadError, READ_ERRORS } from './lib/read.js';
 import { cardBlob } from './lib/share.js?v=2026';
-import { todayDayNumber, formatDate } from './lib/dates.js';
+import { todayDayNumber, recapYear, formatDate } from './lib/dates.js';
 import { num, kr, plural } from './lib/format.js';
 import { BANKS } from './lib/banks.js';
 
@@ -177,7 +177,7 @@ function startWrapped() {
     ? computeWrapped(purchases, { year: state.year, coverage: state.merged.coverage })
     : null;
   if (!b && !stats?.visits) return;
-  story.open({ stats, basket: b, year: state.year ?? new Date().getFullYear(), demo: false });
+  story.open({ stats, basket: b, year: state.year ?? recapYear(), demo: false });
 }
 
 function startDemo() {
