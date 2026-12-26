@@ -218,11 +218,14 @@ function haul(b) {
   if (perWeek >= 7) line = 'Mer än en om dagen. Vi hoppas att du bjuder ofta.';
   else if (perWeek >= 3) line = 'Flera i veckan. Du har uppenbarligen många vänner.';
   else if (perWeek >= 1) line = 'Ett par i veckan. Helt rimligt, tycker vi.';
+  let unit = b.count('box') ? 'flaskor, burkar och boxar' : 'flaskor och burkar';
+  // Exactly one thing all year: "1 flaska", not "1 flaskor och burkar".
+  if (b.units === 1) unit = b.rows[0].one;
   return {
     id: 'haul',
     theme: 'lager',
     kicker: 'I år bar du hem',
-    big: { value: b.units, unit: b.count('box') ? 'flaskor, burkar och boxar' : 'flaskor och burkar' },
+    big: { value: b.units, unit },
     lines: [line],
     aside: 'Allt enligt dig själv, förstås.',
   };

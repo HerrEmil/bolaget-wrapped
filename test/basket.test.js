@@ -57,6 +57,14 @@ test('a basket alone makes a short story with its own card', () => {
   assert.deepEqual(card.rows.map(([k]) => k), ['Topp 1', 'Flaskor & burkar', 'Årets dryck', 'Liter', 'Mest vin', 'Ur box']);
 });
 
+test('a basket of exactly one thing is counted in the singular', () => {
+  const unit = (picks) => buildSlides({ basket: basketStats(fill(picks)), year: 2026 }).find((s) => s.id === 'haul').big;
+  assert.deepEqual(unit([['rott', 1, 'ar']]), { value: 1, unit: 'flaska' });
+  assert.deepEqual(unit([['ol', 1, 'ar']]), { value: 1, unit: 'burk' });
+  assert.deepEqual(unit([['box', 1, 'ar']]), { value: 1, unit: 'box' });
+  assert.deepEqual(unit([['rott', 2, 'ar']]), { value: 2, unit: 'flaskor och burkar' });
+});
+
 test('basket and bank together add the reconciliation and keep both personas', () => {
   const year = demoYear();
   const stats = computeWrapped(year.transactions, { year: DEMO_YEAR, coverage: year.coverage });
