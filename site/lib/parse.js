@@ -388,7 +388,9 @@ function fromHeader(row, map, ctx) {
   }
   if (date == null) date = cardTextDate(desc);
   if (date == null || amount == null || amount === 0) return null;
-  return { date, amount, desc: pickDescription(row, desc), time };
+  // Separate debit and credit columns already tell us the direction.
+  const refund = map.amount < 0 ? amount > 0 : undefined;
+  return { date, amount, desc: pickDescription(row, desc), time, refund };
 }
 
 function fromShapes(row, ctx) {
@@ -488,9 +490,13 @@ export function extractFromRows(rows, options = {}) {
     if (!row.some((c) => MATCH.test(c))) return;
     matchedRows++;
     if (map && map.state >= 0 && SKIPPED_STATE.test(row[map.state] ?? '')) return;
-    const tx = (map && fits(row, map) && fromHeader(row, map, ctx)) || fromShapes(row, ctx);
-    if (tx && tx.date != null && tx.amount != null && tx.desc) found.push(tx);
-    else if (map) unreadable++;
+    // A mapped row with a missing amount must not fall through to a search
+    // for other numbers: that can pick up the account balance instead.
+    const tx = map && fits(row, map) ? fromHeader(row, map, ctx) : fromShapes(row, ctx);
+    if (tx && tx.date != null && tx.amount != null && tx.desc) {
+      if (row.some((cell) => /(?:^|\s)[åa]terk[öo]p\b/i.test(cell))) tx.refund = true;
+      found.push(tx);
+    } else if (map) unreadable++;
     else leftovers.push(i);
   });
 
@@ -509,16 +515,16 @@ export function extractFromRows(rows, options = {}) {
 }
 
 // Purchases are negative on an account and positive on a card statement.
-// Whichever sign most Systembolaget rows have is "purchase"; the other is a
-// refund.
+// Infer the sign only for rows that don't state the direction.
 function normaliseSigns(found) {
-  const negative = found.filter((t) => t.amount < 0).length;
-  const purchaseSign = negative >= found.length - negative ? -1 : 1;
+  const unknown = found.filter((t) => t.refund == null);
+  const negative = unknown.filter((t) => t.amount < 0).length;
+  const purchaseSign = negative >= unknown.length - negative ? -1 : 1;
   return found
     .map((t) => ({
       date: t.date,
       kr: Math.round(Math.abs(t.amount) * 100) / 100,
-      refund: Math.sign(t.amount) !== purchaseSign,
+      refund: t.refund ?? (Math.sign(t.amount) !== purchaseSign),
       store: storeLabel(t.desc),
       time: t.time || null,
     }))

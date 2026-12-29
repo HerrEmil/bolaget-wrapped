@@ -77,6 +77,25 @@ test('SEB: three-decimal amounts and the purchase date inside the text', () => {
   assert.deepEqual(rows(result), [['2026-08-21', 312.9, false, 'Systembolaget']]);
 });
 
+test('a missing or zero amount never turns the account balance into a purchase', () => {
+  const result = extractFromText([
+    'Datum;Text;Belopp;Saldo',
+    '2026-03-02;SYSTEMBOLAGET;;15000,00',
+    '2026-03-03;SYSTEMBOLAGET;0;15000,00',
+  ].join('\n'));
+  assert.deepEqual(rows(result), []);
+  assert.equal(result.unreadable, 2);
+});
+
+test('explicit credits and Återköp remain refunds even without other purchases', () => {
+  for (const text of [
+    'Datum;Text;Uttag;Insättning\n2026-03-02;SYSTEMBOLAGET;;150,00',
+    'Bokföringsdag;Rubrik;Belopp;Saldo\n2026-03-03;Återköp 260302 SYSTEMBOLAGET;150,00;15000,00',
+  ]) {
+    assert.deepEqual(rows(extractFromText(text)), [['2026-03-02', 150, true, 'Systembolaget']]);
+  }
+});
+
 test('Nordea: Kortköp dates, pending rows and refunds', () => {
   const text = [
     '﻿Bokföringsdag;Belopp;Avsändare;Mottagare;Namn;Rubrik;Saldo;Valuta;',
